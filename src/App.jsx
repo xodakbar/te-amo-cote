@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Bahia, { Pareja } from './Bahia.jsx'
 import { dibujos } from './Lugares.jsx'
 import { contenido as c } from './contenido.js'
@@ -290,9 +290,63 @@ function Carta() {
   )
 }
 
+// Música de fondo en loop. Si el navegador bloquea el inicio automático, parte con el primer toque.
+function Musica() {
+  const audio = useRef(null)
+  const boton = useRef(null)
+  const [sonando, setSonando] = useState(false)
+  const [falla, setFalla] = useState(false)
+
+  useEffect(() => {
+    const a = audio.current
+    const eventos = ['pointerup', 'touchend', 'click', 'keydown']
+    const soltar = () => eventos.forEach((e) => document.removeEventListener(e, partir, true))
+    const partir = (e) => {
+      if (e && boton.current?.contains(e.target)) return // el botón se encarga solo
+      a.play().catch(() => { /* bloqueado: se reintenta con el próximo toque */ })
+    }
+    // Se pausa al salir de la pestaña y sigue al volver
+    let seguir = false
+    const visibilidad = () => {
+      if (document.hidden) { seguir = !a.paused; a.pause() } else if (seguir) partir()
+    }
+    eventos.forEach((e) => document.addEventListener(e, partir, true))
+    a.addEventListener('playing', soltar)
+    document.addEventListener('visibilitychange', visibilidad)
+    partir()
+    return () => {
+      soltar()
+      a.removeEventListener('playing', soltar)
+      document.removeEventListener('visibilitychange', visibilidad)
+    }
+  }, [])
+
+  const alternar = () => {
+    const a = audio.current
+    if (a.paused) a.play().catch(() => {})
+    else a.pause()
+  }
+
+  return (
+    <>
+      <audio ref={audio} src={c.cancion.archivo} loop preload="auto" onPlaying={() => setSonando(true)} onPause={() => setSonando(false)} onError={() => setFalla(true)} />
+      {!falla && (
+        <button ref={boton} id="musica" className="musica" onClick={alternar}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor" />
+            <path d={sonando ? 'M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11' : 'M17 9.5l5 5M22 9.5l-5 5'} />
+          </svg>
+          {sonando ? 'Silenciar' : 'Activar música'}
+        </button>
+      )}
+    </>
+  )
+}
+
 export default function App() {
   return (
     <>
+      <Musica />
       <header className="portada">
         <div className="titulo">
           <h1>Feliz Navidad, {c.ella}</h1>

@@ -20,6 +20,7 @@ export const contenido = {
   cancion: {
     titulo: '2022',
     banda: 'Fother Muckers',
+    archivo: './musica/2022.mp3', // deja el MP3 en public/musica con este nombre
     texto:
       'Esta canción ya existía antes de que empezáramos, y llevaba nuestro año en el título. Cada vez que suena, me acuerdo de ti. Ponla ahora y sigue bajando.',
     links: [

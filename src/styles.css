@@ -57,6 +57,8 @@ figure{margin:0}img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:1
 .hoja{max-width:640px;margin:36px auto 0;padding:clamp(26px,5vw,56px);background:var(--papel);color:var(--tinta);border-radius:10px;text-align:left;font-size:19px;animation:abre .6s ease-out}
 .hoja p+p{margin-top:18px}@keyframes abre{from{transform:translateY(40px);opacity:0}}
 .saludo{font-weight:800}.firma{font:400 36px Shrikhand,Georgia,serif;color:var(--guayaba)}
+.musica{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:10;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 18px;border:2px solid var(--papel);border-radius:24px;background:var(--tinta);color:var(--papel);font:600 16px/1.2 Figtree,system-ui,sans-serif;cursor:pointer}
+.musica svg{width:22px;height:22px}
 footer{background:var(--tinta);color:var(--papel);text-align:center;padding:28px 5vw}
 
 ul{list-style:none;margin:0;padding:0}
