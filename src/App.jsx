@@ -166,7 +166,7 @@ function Contador() {
   )
 }
 
-function Cancion() {
+function Cancion({ musica }) {
   const s = c.cancion
   return (
     <section className="banda sol" id="cancion">
@@ -186,8 +186,10 @@ function Cancion() {
           <h2>Nuestra canción se llama «{s.titulo}»</h2>
           <p className="grande">{s.texto}</p>
           <p className="botones">
+            <button id="tocar-cancion" className="boton" onClick={musica.alternar}>{musica.sonando ? 'Pausar la canción' : 'Reproducir la canción'}</button>
             {s.links.map(([t, u]) => <a key={u} className="boton" href={u} target="_blank" rel="noopener noreferrer">{t}</a>)}
           </p>
+          {musica.falla && <p className="pie" role="alert">No se pudo cargar la canción aquí, pero puedes escucharla en Spotify o YouTube.</p>}
         </div>
       </div>
     </section>
@@ -290,63 +292,58 @@ function Carta() {
   )
 }
 
-// Música de fondo en loop. Si el navegador bloquea el inicio automático, parte con el primer toque.
-function Musica() {
+// Música en loop: parte con el botón de la sección de la canción.
+function useMusica() {
   const audio = useRef(null)
-  const boton = useRef(null)
   const [sonando, setSonando] = useState(false)
+  const [empezo, setEmpezo] = useState(false)
   const [falla, setFalla] = useState(false)
 
+  // Se pausa al salir de la pestaña y sigue al volver
   useEffect(() => {
     const a = audio.current
-    const eventos = ['pointerup', 'touchend', 'click', 'keydown']
-    const soltar = () => eventos.forEach((e) => document.removeEventListener(e, partir, true))
-    const partir = (e) => {
-      if (e && boton.current?.contains(e.target)) return // el botón se encarga solo
-      a.play().catch(() => { /* bloqueado: se reintenta con el próximo toque */ })
-    }
-    // Se pausa al salir de la pestaña y sigue al volver
     let seguir = false
     const visibilidad = () => {
-      if (document.hidden) { seguir = !a.paused; a.pause() } else if (seguir) partir()
+      if (document.hidden) { seguir = !a.paused; a.pause() } else if (seguir) a.play().catch(() => {})
     }
-    eventos.forEach((e) => document.addEventListener(e, partir, true))
-    a.addEventListener('playing', soltar)
     document.addEventListener('visibilitychange', visibilidad)
-    partir()
-    return () => {
-      soltar()
-      a.removeEventListener('playing', soltar)
-      document.removeEventListener('visibilitychange', visibilidad)
-    }
+    return () => document.removeEventListener('visibilitychange', visibilidad)
   }, [])
 
   const alternar = () => {
     const a = audio.current
-    if (a.paused) a.play().catch(() => {})
-    else a.pause()
+    if (!a.paused) { a.pause(); return }
+    if (a.error) a.load()
+    setFalla(false)
+    a.play().catch((e) => { if (e.name !== 'AbortError') setFalla(true) })
   }
+  const props = {
+    ref: audio, src: c.cancion.archivo, loop: true, preload: 'auto',
+    onPlaying: () => { setSonando(true); setEmpezo(true) },
+    onPause: () => setSonando(false),
+  }
+  return { sonando, empezo, falla, alternar, props }
+}
 
+// Botón fijo para silenciar desde cualquier parte. Aparece cuando la canción ya empezó.
+function BotonMusica({ musica: { sonando, alternar } }) {
   return (
-    <>
-      <audio ref={audio} src={c.cancion.archivo} loop preload="auto" onPlaying={() => setSonando(true)} onPause={() => setSonando(false)} onError={() => setFalla(true)} />
-      {!falla && (
-        <button ref={boton} id="musica" className="musica" onClick={alternar}>
-          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor" />
-            <path d={sonando ? 'M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11' : 'M17 9.5l5 5M22 9.5l-5 5'} />
-          </svg>
-          {sonando ? 'Silenciar' : 'Activar música'}
-        </button>
-      )}
-    </>
+    <button id="musica" className="musica" onClick={alternar}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor" />
+        <path d={sonando ? 'M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11' : 'M17 9.5l5 5M22 9.5l-5 5'} />
+      </svg>
+      {sonando ? 'Silenciar' : 'Activar música'}
+    </button>
   )
 }
 
 export default function App() {
+  const musica = useMusica()
   return (
     <>
-      <Musica />
+      <audio {...musica.props} />
+      {musica.empezo && <BotonMusica musica={musica} />}
       <header className="portada">
         <div className="titulo">
           <h1>Feliz Navidad, {c.ella}</h1>
@@ -359,7 +356,7 @@ export default function App() {
         <Apertura />
         <Declaracion />
         <Contador />
-        <Cancion />
+        <Cancion musica={musica} />
         <Fotos />
         <Razones />
         <Brasil />
