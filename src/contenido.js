@@ -20,12 +20,12 @@ export const contenido = {
   cancion: {
     titulo: '2022',
     banda: 'Fother Muckers',
-    archivo: './musica/2022.mp3', // deja el MP3 en public/musica con este nombre
+    youtube: 'UxvFAay5oSI', // lo que va después de watch?v= en el enlace del video
     texto:
       'Esta canción ya existía antes de que empezáramos, y llevaba nuestro año en el título. Cada vez que suena, me acuerdo de ti. Ponla ahora y sigue bajando.',
     links: [
       ['Escuchar en Spotify', 'https://open.spotify.com/search/Fother%20Muckers%202022'],
-      ['Buscar en YouTube', 'https://www.youtube.com/results?search_query=Fother+Muckers+2022'],
+      ['Abrir en YouTube', 'https://www.youtube.com/watch?v=UxvFAay5oSI'],
     ],
   },
 

@@ -189,6 +189,7 @@ function Cancion({ musica }) {
             <button id="tocar-cancion" className="boton" onClick={musica.alternar}>{musica.sonando ? 'Pausar la canción' : 'Reproducir la canción'}</button>
             {s.links.map(([t, u]) => <a key={u} className="boton" href={u} target="_blank" rel="noopener noreferrer">{t}</a>)}
           </p>
+          <div className="video" ref={musica.caja} />
           {musica.falla && <p className="pie" role="alert">No se pudo cargar la canción aquí, pero puedes escucharla en Spotify o YouTube.</p>}
         </div>
       </div>
@@ -292,37 +293,68 @@ function Carta() {
   )
 }
 
-// Música en loop: parte con el botón de la sección de la canción.
+// Reproductor de YouTube en loop, controlado por los botones de la página.
+let apiYouTube
+const cargarYouTube = () => (apiYouTube ??= new Promise((listo, error) => {
+  window.onYouTubeIframeAPIReady = () => listo(window.YT)
+  const s = document.createElement('script')
+  s.src = 'https://www.youtube.com/iframe_api'
+  s.onerror = error
+  document.head.append(s)
+}))
+
 function useMusica() {
-  const audio = useRef(null)
+  const caja = useRef(null)
+  const player = useRef(null) // solo se llena cuando el reproductor está listo
+  const pendiente = useRef(false)
   const [sonando, setSonando] = useState(false)
   const [empezo, setEmpezo] = useState(false)
   const [falla, setFalla] = useState(false)
 
-  // Se pausa al salir de la pestaña y sigue al volver
   useEffect(() => {
-    const a = audio.current
+    let vivo = true
+    let p
+    const hueco = document.createElement('div')
+    caja.current.append(hueco)
+    cargarYouTube().then((YT) => {
+      if (!vivo) return
+      p = new YT.Player(hueco, {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: c.cancion.youtube,
+        playerVars: { playsinline: 1, rel: 0 },
+        events: {
+          onReady: () => { player.current = p; if (pendiente.current) p.playVideo() },
+          onStateChange: ({ data }) => {
+            if (data === YT.PlayerState.PLAYING) { setSonando(true); setEmpezo(true); setFalla(false) }
+            if (data === YT.PlayerState.PAUSED) setSonando(false)
+            if (data === YT.PlayerState.ENDED) { p.seekTo(0); p.playVideo() } // loop
+          },
+          onError: () => { setSonando(false); setFalla(true) },
+        },
+      })
+    }).catch(() => { if (vivo) setFalla(true) })
+
+    // Se pausa al salir de la pestaña y sigue al volver
     let seguir = false
     const visibilidad = () => {
-      if (document.hidden) { seguir = !a.paused; a.pause() } else if (seguir) a.play().catch(() => {})
+      const a = player.current
+      if (!a) return
+      if (document.hidden) { seguir = a.getPlayerState() === 1; if (seguir) a.pauseVideo() } else if (seguir) a.playVideo()
     }
     document.addEventListener('visibilitychange', visibilidad)
-    return () => document.removeEventListener('visibilitychange', visibilidad)
+    return () => {
+      vivo = false
+      document.removeEventListener('visibilitychange', visibilidad)
+      p?.destroy?.()
+    }
   }, [])
 
   const alternar = () => {
-    const a = audio.current
-    if (!a.paused) { a.pause(); return }
-    if (a.error) a.load()
-    setFalla(false)
-    a.play().catch((e) => { if (e.name !== 'AbortError') setFalla(true) })
+    if (!player.current) pendiente.current = true // parte apenas cargue
+    else if (sonando) player.current.pauseVideo()
+    else player.current.playVideo()
   }
-  const props = {
-    ref: audio, src: c.cancion.archivo, loop: true, preload: 'auto',
-    onPlaying: () => { setSonando(true); setEmpezo(true) },
-    onPause: () => setSonando(false),
-  }
-  return { sonando, empezo, falla, alternar, props }
+  return { sonando, empezo, falla, alternar, caja }
 }
 
 // Botón fijo para silenciar desde cualquier parte. Aparece cuando la canción ya empezó.
@@ -342,7 +374,6 @@ export default function App() {
   const musica = useMusica()
   return (
     <>
-      <audio {...musica.props} />
       {musica.empezo && <BotonMusica musica={musica} />}
       <header className="portada">
         <div className="titulo">

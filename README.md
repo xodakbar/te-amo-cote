@@ -4,7 +4,7 @@ Página en React + Vite.
 
 - Textos, fechas, destinos, carta y fotos: `src/contenido.js`
 - Fotos: déjalas en `public/fotos` y agrégalas al arreglo `fotos`
-- Canción de fondo: deja el MP3 en `public/musica/2022.mp3`
+- Canción: se reproduce desde YouTube; el video se cambia en `cancion.youtube`, dentro de `src/contenido.js`
 
 ```bash
 npm install
